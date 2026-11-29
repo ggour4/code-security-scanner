@@ -1,0 +1,14 @@
+rules:
+  - id: sql-injection-string-concat
+    languages: [python]
+    severity: ERROR
+    message: SQL query built by string concatenation; use a parameterized query instead
+    metadata:
+      cwe: "CWE-89: SQL Injection"
+    patterns:
+      - pattern-either:
+          - pattern: |
+              $Q = "..." + $X + ...
+              ...
+              $DB.execute($Q, ...)
+          - pattern: $DB.execute("..." + $X + ..., ...)
