@@ -8,7 +8,12 @@ rules:
     patterns:
       - pattern-either:
           - pattern: |
+              $Q = "..." + $X
+              ...
+              $DB.execute($Q, ...)
+          - pattern: |
               $Q = "..." + $X + ...
               ...
               $DB.execute($Q, ...)
+          - pattern: $DB.execute("..." + $X, ...)
           - pattern: $DB.execute("..." + $X + ..., ...)
