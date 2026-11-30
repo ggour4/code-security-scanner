@@ -6,10 +6,14 @@ import java.util.Optional;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import io.github.ggour4.scanner.common.PageResponse;
 import io.github.ggour4.scanner.semgrep.SemgrepException;
 import io.github.ggour4.scanner.semgrep.SemgrepFinding;
 import io.github.ggour4.scanner.semgrep.SemgrepRunner;
@@ -25,7 +29,7 @@ public class ScanService {
     private final TransactionTemplate transactionTemplate;
 
     public ScanService(ScanRepository scanRepository, FindingRepository findingRepository,
-                       SemgrepRunner semgrepRunner, TransactionTemplate transactionTemplate) {
+            SemgrepRunner semgrepRunner, TransactionTemplate transactionTemplate) {
         this.scanRepository = scanRepository;
         this.findingRepository = findingRepository;
         this.semgrepRunner = semgrepRunner;
@@ -73,5 +77,19 @@ public class ScanService {
         List<Finding> findings = findingRepository.findByScanId(id);
 
         return ScanResponse.from(scan, findings);
+    }
+
+    @Transactional(readOnly = true)
+    public PageResponse<ScanSummaryResponse> listScans(int page, int size) {
+        PageRequest pageRequest = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt", "id"));
+        Page<Scan> scans = scanRepository.findAll(pageRequest);
+
+        List<ScanSummaryResponse> content = new ArrayList<>();
+        for (Scan scan : scans.getContent()) {
+            content.add(ScanSummaryResponse.from(scan));
+        }
+
+        return new PageResponse<>(content, scans.getNumber(), scans.getSize(),
+                scans.getTotalElements(), scans.getTotalPages());
     }
 }
