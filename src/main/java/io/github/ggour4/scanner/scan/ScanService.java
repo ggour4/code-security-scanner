@@ -17,6 +17,8 @@ import io.github.ggour4.scanner.common.PageResponse;
 import io.github.ggour4.scanner.semgrep.SemgrepException;
 import io.github.ggour4.scanner.semgrep.SemgrepFinding;
 import io.github.ggour4.scanner.semgrep.SemgrepRunner;
+import io.github.ggour4.scanner.user.AppUser;
+import io.github.ggour4.scanner.user.UserRepository;
 
 @Service
 public class ScanService {
@@ -25,18 +27,21 @@ public class ScanService {
 
     private final ScanRepository scanRepository;
     private final FindingRepository findingRepository;
+    private final UserRepository userRepository;
     private final SemgrepRunner semgrepRunner;
     private final TransactionTemplate transactionTemplate;
 
     public ScanService(ScanRepository scanRepository, FindingRepository findingRepository,
-            SemgrepRunner semgrepRunner, TransactionTemplate transactionTemplate) {
+                       UserRepository userRepository, SemgrepRunner semgrepRunner,
+                       TransactionTemplate transactionTemplate) {
         this.scanRepository = scanRepository;
         this.findingRepository = findingRepository;
+        this.userRepository = userRepository;
         this.semgrepRunner = semgrepRunner;
         this.transactionTemplate = transactionTemplate;
     }
 
-    public ScanResponse createScan(CreateScanRequest request) {
+    public ScanResponse createScan(CreateScanRequest request, Long userId) {
         // Run Semgrep first, outside of any database transaction (it can take seconds)
         List<SemgrepFinding> semgrepFindings = new ArrayList<>();
         ScanStatus status;
@@ -48,13 +53,15 @@ public class ScanService {
             status = ScanStatus.FAILED;
         }
 
-        return saveScan(request, status, semgrepFindings);
+        return saveScan(request, userId, status, semgrepFindings);
     }
 
-    private ScanResponse saveScan(CreateScanRequest request, ScanStatus status, List<SemgrepFinding> semgrepFindings) {
+    private ScanResponse saveScan(CreateScanRequest request, Long userId, ScanStatus status,
+                                  List<SemgrepFinding> semgrepFindings) {
         // Save the scan and its findings together, in one short transaction
         return transactionTemplate.execute(tx -> {
-            Scan scan = scanRepository.save(new Scan(request.language(), request.code(), status));
+            AppUser user = userRepository.getReferenceById(userId);
+            Scan scan = scanRepository.save(new Scan(user, request.language(), request.code(), status));
 
             List<Finding> findings = new ArrayList<>();
             for (SemgrepFinding sf : semgrepFindings) {

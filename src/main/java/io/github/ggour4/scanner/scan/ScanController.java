@@ -3,6 +3,8 @@ package io.github.ggour4.scanner.scan;
 import java.net.URI;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -27,8 +29,10 @@ public class ScanController {
     }
 
     @PostMapping
-    public ResponseEntity<ScanResponse> createScan(@Valid @RequestBody CreateScanRequest request) {
-        ScanResponse response = scanService.createScan(request);
+    public ResponseEntity<ScanResponse> createScan(@Valid @RequestBody CreateScanRequest request,
+                                                   @AuthenticationPrincipal Jwt jwt) {
+        Long userId = Long.valueOf(jwt.getSubject());
+        ScanResponse response = scanService.createScan(request, userId);
         URI location = URI.create("/api/scans/" + response.id());
         return ResponseEntity.created(location).body(response);
     }
@@ -40,8 +44,8 @@ public class ScanController {
 
     @GetMapping
     public PageResponse<ScanSummaryResponse> listScans(
-        @RequestParam(defaultValue = "0") @Min(0) int page,
-        @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
         return scanService.listScans(page, size);
     }
 }
