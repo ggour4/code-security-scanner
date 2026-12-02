@@ -74,8 +74,9 @@ public class ScanService {
     }
 
     @Transactional(readOnly = true)
-    public ScanResponse getScan(Long id) {
-        Optional<Scan> result = scanRepository.findById(id);
+    public ScanResponse getScan(Long id, Long userId) {
+        // Only the owner can see a scan; for anyone else it does not exist (404, not 403)
+        Optional<Scan> result = scanRepository.findByIdAndUserId(id, userId);
         if (result.isEmpty()) {
             throw new ScanNotFoundException(id);
         }
@@ -87,9 +88,9 @@ public class ScanService {
     }
 
     @Transactional(readOnly = true)
-    public PageResponse<ScanSummaryResponse> listScans(int page, int size) {
+    public PageResponse<ScanSummaryResponse> listScans(Long userId, int page, int size) {
         PageRequest pageRequest = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt", "id"));
-        Page<Scan> scans = scanRepository.findAll(pageRequest);
+        Page<Scan> scans = scanRepository.findByUserId(userId, pageRequest);
 
         List<ScanSummaryResponse> content = new ArrayList<>();
         for (Scan scan : scans.getContent()) {

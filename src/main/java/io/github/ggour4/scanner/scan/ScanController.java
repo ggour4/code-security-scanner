@@ -38,14 +38,17 @@ public class ScanController {
     }
 
     @GetMapping("/{id}")
-    public ScanResponse getScan(@PathVariable Long id) {
-        return scanService.getScan(id);
+    public ScanResponse getScan(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
+        Long userId = Long.valueOf(jwt.getSubject());
+        return scanService.getScan(id, userId);
     }
 
     @GetMapping
     public PageResponse<ScanSummaryResponse> listScans(
             @RequestParam(defaultValue = "0") @Min(0) int page,
-            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        return scanService.listScans(page, size);
+            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size,
+            @AuthenticationPrincipal Jwt jwt) {
+        Long userId = Long.valueOf(jwt.getSubject());
+        return scanService.listScans(userId, page, size);
     }
 }
