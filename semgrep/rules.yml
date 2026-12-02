@@ -22,3 +22,33 @@ rules:
             - pattern: f"...{$X}..."
             - pattern: '"..." % $X'
             - pattern: '"...".format(...)'
+
+  - id: command-injection
+    languages: [python]
+    severity: ERROR
+    message: Shell command built from a dynamic string; pass a list of arguments without shell=True instead
+    metadata:
+      cwe: "CWE-78: OS Command Injection"
+    patterns:
+      # 1. Where the command ends up: something that runs it through a shell
+      - pattern-either:
+          - pattern: os.system($CMD)
+          - pattern: os.popen($CMD, ...)
+          - pattern: subprocess.$FUNC($CMD, ..., shell=True, ...)
+          - pattern: |
+              $C = $CMD
+              ...
+              os.system($C)
+          - pattern: |
+              $C = $CMD
+              ...
+              subprocess.$FUNC($C, ..., shell=True, ...)
+      # 2. How the command was built: with user data mixed into the command text
+      - metavariable-pattern:
+          metavariable: $CMD
+          pattern-either:
+            - pattern: '"..." + $X'
+            - pattern: '"..." + $X + ...'
+            - pattern: f"...{$X}..."
+            - pattern: '"..." % $X'
+            - pattern: '"...".format(...)'
