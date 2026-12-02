@@ -1,19 +1,24 @@
 rules:
-  - id: sql-injection-string-concat
+  - id: sql-injection
     languages: [python]
     severity: ERROR
-    message: SQL query built by string concatenation; use a parameterized query instead
+    message: SQL query built from a dynamic string; use a parameterized query instead
     metadata:
       cwe: "CWE-89: SQL Injection"
     patterns:
+      # 1. Where the query ends up: directly in execute(), or via a variable
       - pattern-either:
+          - pattern: $DB.execute($QUERY, ...)
           - pattern: |
-              $Q = "..." + $X
+              $Q = $QUERY
               ...
               $DB.execute($Q, ...)
-          - pattern: |
-              $Q = "..." + $X + ...
-              ...
-              $DB.execute($Q, ...)
-          - pattern: $DB.execute("..." + $X, ...)
-          - pattern: $DB.execute("..." + $X + ..., ...)
+      # 2. How the query was built: with user data mixed into the SQL text
+      - metavariable-pattern:
+          metavariable: $QUERY
+          pattern-either:
+            - pattern: '"..." + $X'
+            - pattern: '"..." + $X + ...'
+            - pattern: f"...{$X}..."
+            - pattern: '"..." % $X'
+            - pattern: '"...".format(...)'
