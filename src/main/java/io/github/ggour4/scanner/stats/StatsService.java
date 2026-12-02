@@ -24,23 +24,23 @@ public class StatsService {
     }
 
     @Transactional(readOnly = true)
-    public StatsResponse getStats() {
+    public StatsResponse getStats(Long userId) {
         // Start every status at 0, so the response always contains all of them
         Map<String, Long> scansByStatus = new LinkedHashMap<>();
         for (ScanStatus status : ScanStatus.values()) {
             scansByStatus.put(status.name(), 0L);
         }
-        for (LabelCount row : scanRepository.countByStatus()) {
+        for (LabelCount row : scanRepository.countByStatus(userId)) {
             scansByStatus.put(row.getLabel(), row.getCount());
         }
 
         return new StatsResponse(
-                scanRepository.count(),
+                scanRepository.countByUserId(userId),
                 scansByStatus,
-                scanRepository.countScansWithFindings(),
-                findingRepository.count(),
-                toMap(findingRepository.countBySeverity()),
-                toMap(findingRepository.findTopRules())
+                scanRepository.countScansWithFindings(userId),
+                findingRepository.countByScanUserId(userId),
+                toMap(findingRepository.countBySeverity(userId)),
+                toMap(findingRepository.findTopRules(userId))
         );
     }
 

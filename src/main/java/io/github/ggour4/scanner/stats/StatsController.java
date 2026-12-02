@@ -1,5 +1,7 @@
 package io.github.ggour4.scanner.stats;
 
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -14,8 +16,9 @@ public class StatsController {
         this.statsService = statsService;
     }
 
-    @GetMapping
-    public StatsResponse getStats() {
-        return statsService.getStats();
+       @GetMapping
+    public StatsResponse getStats(@AuthenticationPrincipal Jwt jwt) {
+        Long userId = Long.valueOf(jwt.getSubject());
+        return statsService.getStats(userId);
     }
 }
